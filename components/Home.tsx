@@ -1,8 +1,10 @@
-import Canvas from "@/features/canvas/components/Canvas";
+import Dashboard from "./Dashboard";
 
 const Home = () => {
   return (
-    <Canvas />
+    <div>
+      <Dashboard />
+    </div>
   );
 };
 
