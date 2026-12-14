@@ -2,9 +2,9 @@ import Canvas from "@/features/canvas/components/Canvas";
 
 const page = () => {
   return (
-    <div>
+    <main>
       <Canvas />
-    </div>
+    </main>
   );
 };
 
