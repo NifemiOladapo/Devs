@@ -22,3 +22,8 @@ export * from './enums';
  * 
  */
 export type Board = Prisma.BoardModel
+/**
+ * Model BoardMember
+ * 
+ */
+export type BoardMember = Prisma.BoardMemberModel

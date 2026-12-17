@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MOCK_BOARDS, type BoardSummary } from "@/lib/mock-boards";
+import { type BoardSummary } from "@/lib/mock-boards";
 import BoardCard from "@/features/Boards/components/BoardCard";
 
 type Filter = "all" | "mine" | "shared";
@@ -12,8 +12,10 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "shared", label: "Shared with me" },
 ];
 
-export default function Dashboard() {
-  const [boards, setBoards] = useState<BoardSummary[]>(MOCK_BOARDS);
+type Props = { initialBoards: BoardSummary[] };
+
+export default function Dashboard({ initialBoards }: Props) {
+  const [boards, setBoards] = useState<BoardSummary[]>(initialBoards);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -41,8 +43,8 @@ export default function Dashboard() {
   const renameBoard = (id: string, title: string) => {
     setBoards((prev) =>
       prev.map((b) =>
-        b.id === id ? { ...b, title, updatedAt: new Date().toISOString() } : b
-      )
+        b.id === id ? { ...b, title, updatedAt: new Date().toISOString() } : b,
+      ),
     );
     setEditingId(null);
   };
@@ -54,7 +56,9 @@ export default function Dashboard() {
   return (
     <section>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Boards</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Boards
+        </h1>
         <button
           onClick={createBoard}
           className="rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
