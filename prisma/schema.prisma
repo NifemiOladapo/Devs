@@ -7,13 +7,32 @@ datasource db {
   provider = "postgresql"
 }
 
-model Board {
-  id        String   @id @default(uuid())
-  title     String   @default("Untitled")
-  userId    String
-  snapshot  Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
+enum Role {
+  EDITOR
+  VIEWER
+}
+
+model Board {
+  id        String        @id @default(cuid())
+  title     String
+  ownerId   String        // Clerk user ID
+  stateKey  String?       // storage key of the canvas JSON, null until first save
+  coverKey  String?       // storage key of the cover image
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  members   BoardMember[]
+
+  @@index([ownerId])
+}
+
+model BoardMember {
+  id      String @id @default(cuid())
+  boardId String
+  userId  String // Clerk user ID
+  role    Role   @default(EDITOR)
+  board   Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
   @@index([userId])
 }
