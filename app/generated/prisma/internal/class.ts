@@ -20,7 +20,7 @@ const config: runtime.GetPrismaClientConfig = {
   "clientVersion": "7.10.1",
   "engineVersion": "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",
   "activeProvider": "postgresql",
-  "inlineSchema": "generator client {\n  provider = \"prisma-client\"\n  output   = \"../app/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n",
+  "inlineSchema": "generator client {\n  provider = \"prisma-client\"\n  output   = \"../app/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n\nmodel Board {\n  id        String   @id @default(uuid())\n  title     String   @default(\"Untitled\")\n  userId    String\n  snapshot  Json?\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt\n\n  @@index([userId])\n}\n",
   "runtimeDataModel": {
     "models": {},
     "enums": {},
@@ -32,10 +32,10 @@ const config: runtime.GetPrismaClientConfig = {
   }
 }
 
-config.runtimeDataModel = JSON.parse("{\"models\":{},\"enums\":{},\"types\":{}}")
+config.runtimeDataModel = JSON.parse("{\"models\":{\"Board\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"title\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"snapshot\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null,\"schema\":null}},\"enums\":{},\"types\":{}}")
 config.parameterizationSchema = {
-  strings: JSON.parse("[]"),
-  graph: "AAAA"
+  strings: JSON.parse("[\"where\",\"Board.findUnique\",\"Board.findUniqueOrThrow\",\"orderBy\",\"cursor\",\"Board.findFirst\",\"Board.findFirstOrThrow\",\"Board.findMany\",\"data\",\"Board.createOne\",\"Board.createMany\",\"Board.createManyAndReturn\",\"Board.updateOne\",\"Board.updateMany\",\"Board.updateManyAndReturn\",\"create\",\"update\",\"Board.upsertOne\",\"Board.deleteOne\",\"Board.deleteMany\",\"having\",\"_count\",\"_min\",\"_max\",\"Board.groupBy\",\"Board.aggregate\",\"AND\",\"OR\",\"NOT\",\"id\",\"title\",\"userId\",\"snapshot\",\"createdAt\",\"updatedAt\",\"equals\",\"in\",\"notIn\",\"lt\",\"lte\",\"gt\",\"gte\",\"not\",\"string_contains\",\"string_starts_with\",\"string_ends_with\",\"array_starts_with\",\"array_ends_with\",\"array_contains\",\"contains\",\"startsWith\",\"endsWith\",\"set\"]"),
+  graph: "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"
 }
 
 async function decodeBase64AsWasm(wasmBase64: string): Promise<WebAssembly.Module> {
@@ -70,8 +70,8 @@ export interface PrismaClientConstructor {
    * const prisma = new PrismaClient({
    *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
    * })
-   * // Fetch zero or more Users
-   * const users = await prisma.user.findMany()
+   * // Fetch zero or more Boards
+   * const boards = await prisma.board.findMany()
    * ```
    * 
    * Read more in our [docs](https://pris.ly/d/client).
@@ -94,8 +94,8 @@ export interface PrismaClientConstructor {
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more Users
- * const users = await prisma.user.findMany()
+ * // Fetch zero or more Boards
+ * const boards = await prisma.board.findMany()
  * ```
  * 
  * Read more in our [docs](https://pris.ly/d/client).
@@ -188,7 +188,15 @@ export interface PrismaClient<
     extArgs: ExtArgs
   }>>
 
-    
+      /**
+   * `prisma.board`: Exposes CRUD operations for the **Board** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Boards
+    * const boards = await prisma.board.findMany()
+    * ```
+    */
+  get board(): Prisma.BoardDelegate<ExtArgs, { omit: OmitOpts }>;
 }
 
 export function getPrismaClientClass(): PrismaClientConstructor {
