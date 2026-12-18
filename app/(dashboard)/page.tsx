@@ -7,8 +7,8 @@ import DashboardSkeleton from "@/features/Boards/components/DashboardSkeleton";
 
 async function BoardsLoader() {
   const { userId } = await auth();
+  await new Promise((resolve) => setTimeout(resolve, 5000));
   if (!userId) return <Dashboard initialBoards={[]} />;
-  await new Promise((resolve) => setTimeout(resolve, 5000)); 
   const rows = await prisma.board.findMany({
     where: {
       OR: [{ ownerId: userId }, { members: { some: { userId } } }],
