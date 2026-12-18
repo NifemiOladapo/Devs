@@ -87,3 +87,31 @@ export async function renameBoard(
     return { ok: false, error: "Couldn't rename the board. Please try again." };
   }
 }
+
+export async function deleteBoard(id: string): Promise<ActionResult<null>> {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return {
+        ok: false,
+        error: "You need to be signed in to delete a board.",
+      };
+    }
+
+    // ownerId in the where clause is the permission check. It only matches
+    // if the caller owns the board, otherwise Prisma throws P2025.
+    // BoardMember rows go with it via onDelete: Cascade.
+    await prisma.board.delete({ where: { id, ownerId: userId } });
+
+    return { ok: true, data: null };
+  } catch (err) {
+    if (isNotFound(err)) {
+      return {
+        ok: false,
+        error: "Board not found, or you don't have permission to delete it.",
+      };
+    }
+    console.error("deleteBoard failed:", err);
+    return { ok: false, error: "Couldn't delete the board. Please try again." };
+  }
+}

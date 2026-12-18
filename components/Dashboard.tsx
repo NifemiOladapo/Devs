@@ -6,6 +6,7 @@ import BoardCard from "@/features/Boards/components/BoardCard";
 import {
   createBoard as createBoardAction,
   renameBoard as renameBoardAction,
+  deleteBoard as deleteBoardAction,
 } from "@/features/Boards/actions/actions";
 
 type Filter = "all" | "mine" | "shared";
@@ -46,7 +47,6 @@ export default function Dashboard({ initialBoards }: Props) {
         setQuery("");
         setEditingId(res.data.id); // jump straight into naming it
       } catch (err) {
-        // the action call itself failed (network down, server unreachable)
         console.error(err);
         setError("Something went wrong. Check your connection and try again.");
       }
@@ -88,8 +88,34 @@ export default function Dashboard({ initialBoards }: Props) {
       rollback("Something went wrong. Check your connection and try again.");
     }
   };
-  const deleteBoard = (id: string) => {
+
+  const deleteBoard = async (id: string) => {
+    const index = boards.findIndex((b) => b.id === id);
+    if (index === -1) return;
+    const removed = boards[index];
+
+    setError(null);
+    // optimistic: remove the card immediately
     setBoards((prev) => prev.filter((b) => b.id !== id));
+
+    const rollback = (message: string) => {
+      // put it back where it was, unless it's somehow already there
+      setBoards((prev) => {
+        if (prev.some((b) => b.id === id)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      });
+      setError(message);
+    };
+
+    try {
+      const res = await deleteBoardAction(id);
+      if (!res.ok) rollback(res.error);
+    } catch (err) {
+      console.error(err);
+      rollback("Something went wrong. Check your connection and try again.");
+    }
   };
 
   return (
