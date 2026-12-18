@@ -12,7 +12,10 @@ export async function createBoard(): Promise<ActionResult<BoardSummary>> {
   try {
     const { userId } = await auth();
     if (!userId) {
-      return { ok: false, error: "You need to be signed in to create a board." };
+      return {
+        ok: false,
+        error: "You need to be signed in to create a board.",
+      };
     }
 
     const board = await prisma.board.create({
@@ -32,5 +35,55 @@ export async function createBoard(): Promise<ActionResult<BoardSummary>> {
   } catch (err) {
     console.error("createBoard failed:", err);
     return { ok: false, error: "Couldn't create the board. Please try again." };
+  }
+}
+
+function isNotFound(err: unknown) {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: string }).code === "P2025"
+  );
+}
+
+export async function renameBoard(
+  id: string,
+  title: string,
+): Promise<ActionResult<{ title: string; updatedAt: string }>> {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return {
+        ok: false,
+        error: "You need to be signed in to rename a board.",
+      };
+    }
+
+    const clean = title.trim();
+    if (!clean || clean.length > 80) {
+      return { ok: false, error: "Title must be between 1 and 80 characters." };
+    }
+
+    // ownerId in the where clause is the permission check: it only matches
+    // if the caller owns the board, otherwise Prisma throws P2025.
+    const board = await prisma.board.update({
+      where: { id, ownerId: userId },
+      data: { title: clean },
+    });
+
+    return {
+      ok: true,
+      data: { title: board.title, updatedAt: board.updatedAt.toISOString() },
+    };
+  } catch (err) {
+    if (isNotFound(err)) {
+      return {
+        ok: false,
+        error: "Board not found, or you don't have permission to rename it.",
+      };
+    }
+    console.error("renameBoard failed:", err);
+    return { ok: false, error: "Couldn't rename the board. Please try again." };
   }
 }

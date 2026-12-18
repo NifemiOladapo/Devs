@@ -3,7 +3,10 @@
 import { useState, useTransition } from "react";
 import type { BoardSummary } from "@/lib/mock-boards";
 import BoardCard from "@/features/Boards/components/BoardCard";
-import { createBoard as createBoardAction } from "@/features/Boards/actions/actions";
+import {
+  createBoard as createBoardAction,
+  renameBoard as renameBoardAction,
+} from "@/features/Boards/actions/actions";
 
 type Filter = "all" | "mine" | "shared";
 
@@ -50,15 +53,41 @@ export default function Dashboard({ initialBoards }: Props) {
     });
   };
 
-  const renameBoard = (id: string, title: string) => {
-    setBoards((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, title, updatedAt: new Date().toISOString() } : b
-      )
-    );
-    setEditingId(null);
-  };
+  const renameBoard = async (id: string, title: string) => {
+    const previous = boards.find((b) => b.id === id);
+    if (!previous) return;
 
+    setError(null);
+    setEditingId(null);
+    // optimistic: show the new title immediately
+    setBoards((prev) => prev.map((b) => (b.id === id ? { ...b, title } : b)));
+
+    const rollback = (message: string) => {
+      setBoards((prev) =>
+        prev.map((b) =>
+          b.id === id
+            ? { ...b, title: previous.title, updatedAt: previous.updatedAt }
+            : b,
+        ),
+      );
+      setError(message);
+    };
+
+    try {
+      const res = await renameBoardAction(id, title);
+      if (!res.ok) {
+        rollback(res.error);
+        return;
+      }
+      // take the server's cleaned title and timestamp as the truth
+      setBoards((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, ...res.data } : b)),
+      );
+    } catch (err) {
+      console.error(err);
+      rollback("Something went wrong. Check your connection and try again.");
+    }
+  };
   const deleteBoard = (id: string) => {
     setBoards((prev) => prev.filter((b) => b.id !== id));
   };
