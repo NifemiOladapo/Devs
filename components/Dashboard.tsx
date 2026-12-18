@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { type BoardSummary } from "@/lib/mock-boards";
+import { useState, useTransition } from "react";
+import type { BoardSummary } from "@/lib/mock-boards";
 import BoardCard from "@/features/Boards/components/BoardCard";
+import { createBoard as createBoardAction } from "@/features/Boards/actions/actions";
 
 type Filter = "all" | "mine" | "shared";
+
+type Props = { initialBoards: BoardSummary[] };
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
@@ -12,13 +15,13 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "shared", label: "Shared with me" },
 ];
 
-type Props = { initialBoards: BoardSummary[] };
-
 export default function Dashboard({ initialBoards }: Props) {
   const [boards, setBoards] = useState<BoardSummary[]>(initialBoards);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isCreating, startCreating] = useTransition();
 
   const visible = boards.filter((b) => {
     if (filter === "mine" && b.role !== "OWNER") return false;
@@ -27,24 +30,31 @@ export default function Dashboard({ initialBoards }: Props) {
   });
 
   const createBoard = () => {
-    const board: BoardSummary = {
-      id: crypto.randomUUID(),
-      title: "Untitled board",
-      role: "OWNER",
-      updatedAt: new Date().toISOString(),
-      coverUrl: null,
-    };
-    setBoards((prev) => [board, ...prev]);
-    setFilter("all");
-    setQuery("");
-    setEditingId(board.id); // jump straight into naming it
+    setError(null);
+    startCreating(async () => {
+      try {
+        const res = await createBoardAction();
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setBoards((prev) => [res.data, ...prev]);
+        setFilter("all");
+        setQuery("");
+        setEditingId(res.data.id); // jump straight into naming it
+      } catch (err) {
+        // the action call itself failed (network down, server unreachable)
+        console.error(err);
+        setError("Something went wrong. Check your connection and try again.");
+      }
+    });
   };
 
   const renameBoard = (id: string, title: string) => {
     setBoards((prev) =>
       prev.map((b) =>
-        b.id === id ? { ...b, title, updatedAt: new Date().toISOString() } : b,
-      ),
+        b.id === id ? { ...b, title, updatedAt: new Date().toISOString() } : b
+      )
     );
     setEditingId(null);
   };
@@ -61,11 +71,28 @@ export default function Dashboard({ initialBoards }: Props) {
         </h1>
         <button
           onClick={createBoard}
-          className="rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          disabled={isCreating}
+          className="rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           + New board
         </button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 flex items-center justify-between gap-3 rounded-md border border-red-600/30 bg-red-600/10 px-3 py-2 text-sm text-red-600"
+        >
+          <span>{error}</span>
+          <button
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="font-medium hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-1 rounded-lg bg-muted p-1">
